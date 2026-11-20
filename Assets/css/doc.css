@@ -567,6 +567,20 @@ body {
     background: var(--primary-soft);
 }
 
+/* 标题右侧操作区：复制给 LLM / 查看 Markdown / 下载文档 */
+.doc-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* 复制按钮为 button 元素，需继承字体并显示手型光标 */
+button.download-btn {
+    font-family: inherit;
+    cursor: pointer;
+}
+
 #content h2 {
     font-size: 24px;
     font-weight: 650;
@@ -1180,6 +1194,10 @@ body {
 
     #content h1 {
         font-size: 25px;
+        flex-wrap: wrap;
+    }
+
+    .doc-actions {
         flex-wrap: wrap;
     }
 

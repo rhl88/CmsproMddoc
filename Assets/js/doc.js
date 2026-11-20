@@ -22,6 +22,9 @@ const state = {
     searchIndexReady: false,
 };
 
+// 当前文档「查看 Markdown」预览使用的 Blob 地址（切换文档时释放）
+let markdownBlobUrl = null;
+
 // DOM 元素
 const elements = {
     navList: null,
@@ -388,13 +391,14 @@ function renderDocument(content, file) {
 
     try {
         const html = marked.parse(content);
+        releaseMarkdownBlobUrl();
         elements.content.innerHTML = html;
 
         processCodeBlocks();
         processBlockquotes();
         generateTOC();
         processDocumentLinks(file);
-        appendDownloadBtn(file);
+        appendDocActions(content, file);
         renderBreadcrumb(file);
         renderPrevNext(file);
 
@@ -674,27 +678,107 @@ function generateTOC() {
     elements.tocNav.appendChild(ul);
 }
 
-// 在文档标题右侧附加下载按钮
-function appendDownloadBtn(file) {
+// 在文档标题右侧附加「复制给 LLM」「查看 Markdown」「下载文档」操作按钮
+function appendDocActions(content, file) {
     if (!elements.content) return;
 
     const h1 = elements.content.querySelector('h1');
     if (!h1) return;
 
     // 避免重复添加
-    if (h1.querySelector('.download-btn')) return;
+    if (h1.querySelector('.doc-actions')) return;
 
-    const btn = document.createElement('a');
-    btn.className = 'download-btn';
-    btn.href = CONFIG.apiBase + '/download?path=' + encodeURIComponent(file);
-    btn.download = '';
-    btn.innerHTML = `
+    const actions = document.createElement('div');
+    actions.className = 'doc-actions';
+
+    // 复制给 LLM：复制当前文档原始 Markdown，便于直接粘贴给 AI 阅读
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'download-btn';
+    copyBtn.title = '复制本文档的 Markdown 原文，可直接粘贴给 AI 阅读';
+    copyBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>
+        </svg>
+        <span>复制给 LLM</span>
+    `;
+    copyBtn.addEventListener('click', () => copyMarkdownForLlm(content, copyBtn));
+    actions.appendChild(copyBtn);
+
+    // 查看 Markdown：新标签页展示原始 Markdown 文本
+    const viewBtn = document.createElement('a');
+    viewBtn.className = 'download-btn';
+    viewBtn.href = createMarkdownBlobUrl(content);
+    viewBtn.target = '_blank';
+    viewBtn.rel = 'noopener';
+    viewBtn.title = '在新标签页查看本文档的原始 Markdown 文本';
+    viewBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+        </svg>
+        <span>查看 Markdown</span>
+    `;
+    actions.appendChild(viewBtn);
+
+    // 下载文档：下载原始 .md 文件
+    const downloadBtn = document.createElement('a');
+    downloadBtn.className = 'download-btn';
+    downloadBtn.href = CONFIG.apiBase + '/download?path=' + encodeURIComponent(file);
+    downloadBtn.download = '';
+    downloadBtn.innerHTML = `
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
         </svg>
         <span>下载文档</span>
     `;
-    h1.appendChild(btn);
+    actions.appendChild(downloadBtn);
+
+    h1.appendChild(actions);
+}
+
+// 创建当前文档的纯文本 Blob 地址（供「查看 Markdown」新标签页打开）
+function createMarkdownBlobUrl(content) {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    markdownBlobUrl = URL.createObjectURL(blob);
+    return markdownBlobUrl;
+}
+
+// 释放「查看 Markdown」Blob 地址，避免切换文档时持续占用内存
+function releaseMarkdownBlobUrl() {
+    if (!markdownBlobUrl) return;
+    URL.revokeObjectURL(markdownBlobUrl);
+    markdownBlobUrl = null;
+}
+
+// 复制文档 Markdown 原文并按结果给出反馈
+async function copyMarkdownForLlm(content, btn) {
+    if (!btn) return;
+
+    const label = btn.querySelector('span');
+    const restoreDelayed = (text) => {
+        if (label) label.textContent = text;
+        setTimeout(() => {
+            if (label) label.textContent = '复制给 LLM';
+        }, 2000);
+    };
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(content);
+        } else {
+            const textArea = document.createElement('textarea');
+            textArea.value = content;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+        }
+        restoreDelayed('已复制');
+    } catch (e) {
+        restoreDelayed('复制失败');
+    }
 }
 
 // 处理文档内链接
