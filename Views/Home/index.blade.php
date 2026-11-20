@@ -63,7 +63,11 @@
     <div class="layout">
         <aside class="sidebar" id="sidebar">
             <nav class="nav">
-                <div class="nav-title">文档导航</div>
+                <div class="nav-title">
+                    <span>文档导航</span>
+                    <a class="nav-md-link" href="{{ url('/api/mddoc/nav') }}" target="_blank" rel="noopener"
+                       title="Markdown 形式的文档导航目录，可直接把该地址发给 AI 查阅全部文档">Markdown导航</a>
+                </div>
                 <ul id="nav-list"></ul>
             </nav>
         </aside>

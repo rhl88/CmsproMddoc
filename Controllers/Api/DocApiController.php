@@ -64,7 +64,9 @@ class DocApiController extends Controller
     }
 
     /**
-     * 下载文档（返回原始 MD 文件）
+     * 下载或在线查看文档（返回原始 MD 文件）
+     *
+     * inline=1 时以 text/plain 内联输出，便于浏览器新标签页查看，也便于直接分享给 AI 阅读。
      */
     public function download(Request $request)
     {
@@ -85,9 +87,50 @@ class DocApiController extends Controller
 
         $fileName = basename($path);
 
+        if ($request->boolean('inline')) {
+            return response($content)
+                ->header('Content-Type', 'text/plain; charset=utf-8')
+                ->header('Content-Disposition', 'inline; filename="' . $fileName . '"');
+        }
+
         return response($content)
             ->header('Content-Type', 'text/markdown; charset=utf-8')
             ->header('Content-Disposition', 'attachment; filename="' . $fileName . '"');
+    }
+
+    /**
+     * 输出 Markdown 形式的文档导航目录
+     *
+     * 每个文档链接指向该文档的原始 Markdown（inline 查看），链接为绝对地址，
+     * 可直接把本地址发给 AI，让 AI 顺藤摸瓜查阅全部文档。
+     */
+    public function navigation()
+    {
+        $structure = $this->docService->getStructure();
+
+        $lines = ['# 文档导航', ''];
+
+        foreach ($structure['categories'] as $category) {
+            if (empty($category['files'])) {
+                continue;
+            }
+
+            $lines[] = '## ' . $category['name'];
+            $lines[] = '';
+
+            foreach ($category['files'] as $file) {
+                $link = url('/api/mddoc/download?' . http_build_query([
+                    'path' => $file['file'],
+                    'inline' => 1,
+                ]));
+                $lines[] = '- [' . $file['name'] . '](' . $link . ')';
+            }
+
+            $lines[] = '';
+        }
+
+        return response(implode("\n", $lines))
+            ->header('Content-Type', 'text/plain; charset=utf-8');
     }
 
     /**

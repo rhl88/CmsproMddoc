@@ -22,9 +22,6 @@ const state = {
     searchIndexReady: false,
 };
 
-// 当前文档「查看 Markdown」预览使用的 Blob 地址（切换文档时释放）
-let markdownBlobUrl = null;
-
 // DOM 元素
 const elements = {
     navList: null,
@@ -391,7 +388,6 @@ function renderDocument(content, file) {
 
     try {
         const html = marked.parse(content);
-        releaseMarkdownBlobUrl();
         elements.content.innerHTML = html;
 
         processCodeBlocks();
@@ -705,10 +701,10 @@ function appendDocActions(content, file) {
     copyBtn.addEventListener('click', () => copyMarkdownForLlm(content, copyBtn));
     actions.appendChild(copyBtn);
 
-    // 查看 Markdown：新标签页展示原始 Markdown 文本
+    // 查看 Markdown：新标签页以纯文本展示原始 Markdown（地址可直接分享给 AI）
     const viewBtn = document.createElement('a');
     viewBtn.className = 'download-btn';
-    viewBtn.href = createMarkdownBlobUrl(content);
+    viewBtn.href = CONFIG.apiBase + '/download?path=' + encodeURIComponent(file) + '&inline=1';
     viewBtn.target = '_blank';
     viewBtn.rel = 'noopener';
     viewBtn.title = '在新标签页查看本文档的原始 Markdown 文本';
@@ -734,20 +730,6 @@ function appendDocActions(content, file) {
     actions.appendChild(downloadBtn);
 
     h1.appendChild(actions);
-}
-
-// 创建当前文档的纯文本 Blob 地址（供「查看 Markdown」新标签页打开）
-function createMarkdownBlobUrl(content) {
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    markdownBlobUrl = URL.createObjectURL(blob);
-    return markdownBlobUrl;
-}
-
-// 释放「查看 Markdown」Blob 地址，避免切换文档时持续占用内存
-function releaseMarkdownBlobUrl() {
-    if (!markdownBlobUrl) return;
-    URL.revokeObjectURL(markdownBlobUrl);
-    markdownBlobUrl = null;
 }
 
 // 复制文档 Markdown 原文并按结果给出反馈

@@ -72,7 +72,7 @@ php artisan app:install cmspro.mddoc
 - **右侧目录**：「本页目录」按 h1-h6 生成目录树，滚动高亮当前章节（窄屏自动隐藏）
 - **搜索**：顶栏搜索框，输入即时过滤，支持 `/` 快捷键聚焦
 - **主题切换**：右上角按钮切换亮/暗主题，选择记忆于浏览器（默认跟随系统）
-- **文档操作**：文档标题栏从左到右提供「复制给 LLM」（一键复制原始 Markdown 原文）、「查看 Markdown」（新标签页查看原文）、「下载文档」（导出原始 Markdown 文件）三个按钮
+- **文档操作**：文档标题栏从左到右提供「复制给 LLM」（一键复制原始 Markdown 原文）、「查看 Markdown」（新标签页查看原文，地址可分享）、「下载文档」（导出原始 Markdown 文件）三个按钮；左侧「文档导航」右侧的「Markdown导航」可新标签页打开 Markdown 导航目录，把地址发给 AI 即可查阅全部文档
 - **URL 定位**：`#/doc/{文件路径}` 锚点路由，可分享直达文档
 
 ### 3.3 前台 API 验证
@@ -81,7 +81,8 @@ php artisan app:install cmspro.mddoc
 |------|------|------|
 | GET | `/api/mddoc/structure` | 文档目录结构 |
 | GET | `/api/mddoc/file` | 文件内容（参数：path） |
-| GET | `/api/mddoc/download` | 下载文档（参数：path） |
+| GET | `/api/mddoc/download` | 下载文档（参数：path；`inline=1` 时内联展示原文） |
+| GET | `/api/mddoc/nav` | Markdown 导航目录（含全部文档链接，可直接发给 AI） |
 
 ---
 

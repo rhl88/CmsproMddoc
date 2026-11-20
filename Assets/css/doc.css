@@ -351,6 +351,26 @@ body {
     text-transform: uppercase;
     color: var(--text-tertiary);
     padding: 4px 10px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* Markdown 导航链接：把地址发给 AI 即可查阅全部文档 */
+.nav-md-link {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--primary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: var(--transition);
+}
+
+.nav-md-link:hover {
+    text-decoration: underline;
 }
 
 #nav-list {

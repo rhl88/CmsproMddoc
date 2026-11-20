@@ -65,7 +65,7 @@ Markdown文档（Mddoc）是一个在线 Markdown 文档预览应用，将 Markd
 - **文档内容区**：顶部面包屑（分类名 / 文档名）；marked 渲染；代码块自动高亮（带语言标签、折叠/复制按钮）；引用块提示卡片化展示；底部上一篇/下一篇导航卡片（按导航顺序计算）；页面标题同步浏览器标签
 - **右侧目录**：「本页目录」按 h1-h6 生成目录树，点击平滑滚动，滚动时高亮当前章节；无标题时显示「无目录」；≤1280px 宽度自动隐藏
 - **搜索**：顶栏搜索框（支持 `/` 快捷键聚焦），输入即时过滤，结果列表展示文件名与匹配内容摘要（关键字高亮），点击跳转文档
-- **文档操作**：标题栏提供三个按钮——「复制给 LLM」复制当前文档原始 Markdown（便于直接粘贴给 AI 阅读）、「查看 Markdown」在新标签页查看原始 Markdown 文本、「下载文档」导出原始 Markdown 文件
+- **文档操作**：标题栏提供三个按钮——「复制给 LLM」复制当前文档原始 Markdown（便于直接粘贴给 AI 阅读）、「查看 Markdown」在新标签页查看原始 Markdown 文本（`download?inline=1`，地址可直接分享）、「下载文档」导出原始 Markdown 文件；左侧「文档导航」标题行右侧提供「Markdown导航」链接，打开 Markdown 形式的导航目录（`/api/mddoc/nav`），把该地址发给 AI 即可查阅全部文档索引
 - **URL 定位**：`#/doc/{文件路径}` 锚点路由，可分享直达文档
 - **缓存优化**：文档结构与搜索索引在前端 5 分钟本地缓存（localStorage，键 `mddoc_structure_cache_v2` / `mddoc_search_cache_v2`；v1 旧键自动清理）
 
@@ -164,7 +164,8 @@ init() → 确定主题（localStorage mddoc_theme → 系统偏好）→ 绑定
 |------|------|------|
 | GET | `/api/mddoc/structure` | 文档目录结构（分类树：categories[{id, name, path?, files[{name, file, title}]}]） |
 | GET | `/api/mddoc/file` | 文件内容（参数：path 必填；返回 `{path, content}`；不存在/越权/非 .md 返回 404） |
-| GET | `/api/mddoc/download` | 下载文档（参数：path 必填；返回 `text/markdown` 附件，filename 为文件名） |
+| GET | `/api/mddoc/download` | 下载文档（参数：path 必填；返回 `text/markdown` 附件，filename 为文件名；`inline=1` 时以 `text/plain` 内联输出，供浏览器查看或分享给 AI 阅读） |
+| GET | `/api/mddoc/nav` | Markdown 形式的文档导航目录（`text/plain`，按分类列出全部文档及绝对地址链接，链接指向对应文档的 inline 原文；可直接把该地址发给 AI 查阅） |
 
 ### 4.2 后台 API（前缀 `/admin/cmspro/mddoc`，需管理员登录，部分操作校验权限）
 
