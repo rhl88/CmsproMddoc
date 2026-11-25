@@ -425,12 +425,15 @@ body {
     overflow: hidden;
 }
 
-/* 分类下的二级分组（如「应用文档」分类下的各应用分组） */
+/* 分类下的二级分组（如「应用文档」分类下的各应用分组）：默认收起，点击标题展开 */
 .nav-group {
     margin: 4px 0 6px;
 }
 
 .nav-group-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     padding: 5px 10px 5px 12px;
     font-size: 12px;
     font-weight: 600;
@@ -439,6 +442,27 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color 0.15s ease;
+}
+
+.nav-group-title:hover {
+    background-color: var(--bg-hover, rgba(0, 0, 0, 0.04));
+}
+
+.nav-group-title .nav-group-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-group.collapsed .nav-group-title .category-toggle {
+    transform: rotate(-90deg);
+}
+
+.nav-group-files {
+    list-style: none;
+    overflow: hidden;
 }
 
 .nav-item.nav-item-grouped a {

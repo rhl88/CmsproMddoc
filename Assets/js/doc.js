@@ -247,23 +247,41 @@ function createCategoryElement(category) {
         });
     }
 
-    // 分类下的二级分组（如应用文档分组下的各应用）
+    // 分类下的二级分组（如应用文档分组下的各应用）：默认收起，点击分组标题展开
     if (category.groups && category.groups.length > 0) {
         category.groups.forEach(group => {
             const groupLi = document.createElement('li');
-            groupLi.className = 'nav-group';
+            groupLi.className = 'nav-group collapsed';
             groupLi.dataset.groupId = group.id;
 
             const groupTitle = document.createElement('div');
             groupTitle.className = 'nav-group-title';
-            groupTitle.textContent = group.name;
-            groupLi.appendChild(groupTitle);
+            groupTitle.innerHTML = `
+                <span class="category-toggle">
+                    <svg viewBox="0 0 24 24" width="14" height="14">
+                        <path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                    </svg>
+                </span>
+                <span class="nav-group-name">${escapeHtml(group.name)}</span>
+            `;
+
+            const groupFiles = document.createElement('ul');
+            groupFiles.className = 'nav-group-files';
 
             (group.files || []).forEach(file => {
                 const fileLi = createFileElement(file, category);
                 fileLi.classList.add('nav-item-grouped');
-                groupLi.appendChild(fileLi);
+                groupFiles.appendChild(fileLi);
             });
+
+            groupTitle.addEventListener('click', () => {
+                const isCollapsed = groupLi.classList.toggle('collapsed');
+                groupFiles.style.display = isCollapsed ? 'none' : 'block';
+            });
+
+            groupLi.appendChild(groupTitle);
+            groupLi.appendChild(groupFiles);
+            groupFiles.style.display = 'none';
 
             filesContainer.appendChild(groupLi);
         });
@@ -297,6 +315,13 @@ function createFileElement(file, category) {
 
     a.addEventListener('click', (e) => {
         e.preventDefault();
+        // 分组内文档：点击时确保所属二级分组处于展开状态（默认收起，直链进入也能展开）
+        const groupLi = li.closest('.nav-group');
+        if (groupLi) {
+            groupLi.classList.remove('collapsed');
+            const groupFiles = groupLi.querySelector('.nav-group-files');
+            if (groupFiles) groupFiles.style.display = 'block';
+        }
         navigateToFile(file.file, category.id);
     });
 
