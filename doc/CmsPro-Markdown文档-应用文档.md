@@ -1,4 +1,4 @@
-# CmsPro-Markdown文档应用文档
+# CmsPro-Markdown文档-应用文档
 
 > 版本：v1.1.4 | 创建日期：2026-08-12
 > 适用系统：CmsPro v5.0.0+

@@ -111,19 +111,34 @@ class DocApiController extends Controller
         $lines = ['# 文档导航', ''];
 
         foreach ($structure['categories'] as $category) {
-            if (empty($category['files'])) {
+            $hasFiles = !empty($category['files']);
+            $hasGroups = !empty($category['groups']);
+            if (!$hasFiles && !$hasGroups) {
                 continue;
             }
 
             $lines[] = '## ' . $category['name'];
             $lines[] = '';
 
-            foreach ($category['files'] as $file) {
-                $link = url('/api/mddoc/download?' . http_build_query([
-                    'path' => $file['file'],
-                    'inline' => 1,
-                ]));
-                $lines[] = '- [' . $file['name'] . '](' . $link . ')';
+            // 分类直接文件平铺
+            foreach ($category['files'] ?? [] as $file) {
+                $lines[] = '- ' . $this->navLink($file);
+            }
+
+            // 分类下二级分组（如「应用文档」下的各应用）以三级标题输出
+            foreach ($category['groups'] ?? [] as $group) {
+                if (empty($group['files'])) {
+                    continue;
+                }
+
+                $lines[] = '### ' . $group['name'];
+                $lines[] = '';
+
+                foreach ($group['files'] as $file) {
+                    $lines[] = '- ' . $this->navLink($file);
+                }
+
+                $lines[] = '';
             }
 
             $lines[] = '';
@@ -131,6 +146,19 @@ class DocApiController extends Controller
 
         return response(implode("\n", $lines))
             ->header('Content-Type', 'text/plain; charset=utf-8');
+    }
+
+    /**
+     * 生成指向文档原始 Markdown（inline 查看）的绝对地址链接
+     */
+    protected function navLink(array $file): string
+    {
+        $link = url('/api/mddoc/download?' . http_build_query([
+            'path' => $file['file'],
+            'inline' => 1,
+        ]));
+
+        return '[' . $file['name'] . '](' . $link . ')';
     }
 
     /**
