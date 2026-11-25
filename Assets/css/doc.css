@@ -425,6 +425,26 @@ body {
     overflow: hidden;
 }
 
+/* 分类下的二级分组（如「应用文档」分类下的各应用分组） */
+.nav-group {
+    margin: 4px 0 6px;
+}
+
+.nav-group-title {
+    padding: 5px 10px 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-tertiary, #8a94a6);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-item.nav-item-grouped a {
+    padding-left: 22px;
+}
+
 .nav-item {
     white-space: nowrap;
     overflow: hidden;

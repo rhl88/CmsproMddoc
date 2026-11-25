@@ -193,6 +193,17 @@ function cacheData(key, data) {
     } catch {}
 }
 
+// 展开分类下全部文件（含二级分组，如「应用文档」分类下各应用分组）
+function categoryAllFiles(category) {
+    let files = category.files ? category.files.slice() : [];
+    (category.groups || []).forEach(group => {
+        (group.files || []).forEach(file => {
+            files.push(Object.assign({}, file, { groupName: group.name }));
+        });
+    });
+    return files;
+}
+
 // 渲染导航
 function renderNavigation() {
     if (!state.structure || !state.structure.categories) {
@@ -228,10 +239,33 @@ function createCategoryElement(category) {
     const filesContainer = document.createElement('ul');
     filesContainer.className = 'category-files';
 
+    // 分类下的直接文件（一级文档）
     if (category.files && category.files.length > 0) {
         category.files.forEach(file => {
             const fileLi = createFileElement(file, category);
             filesContainer.appendChild(fileLi);
+        });
+    }
+
+    // 分类下的二级分组（如应用文档分组下的各应用）
+    if (category.groups && category.groups.length > 0) {
+        category.groups.forEach(group => {
+            const groupLi = document.createElement('li');
+            groupLi.className = 'nav-group';
+            groupLi.dataset.groupId = group.id;
+
+            const groupTitle = document.createElement('div');
+            groupTitle.className = 'nav-group-title';
+            groupTitle.textContent = group.name;
+            groupLi.appendChild(groupTitle);
+
+            (group.files || []).forEach(file => {
+                const fileLi = createFileElement(file, category);
+                fileLi.classList.add('nav-item-grouped');
+                groupLi.appendChild(fileLi);
+            });
+
+            filesContainer.appendChild(groupLi);
         });
     }
 
@@ -346,7 +380,7 @@ function handleHashChange() {
         }
     } else {
         const firstCategory = state.structure?.categories?.[0];
-        const firstFile = firstCategory?.files?.[0]?.file;
+        const firstFile = firstCategory ? categoryAllFiles(firstCategory)[0]?.file : null;
         if (firstFile) {
             navigateToFile(firstFile, firstCategory.id);
         } else {
@@ -359,7 +393,7 @@ function handleHashChange() {
 function findCategoryForFile(file) {
     if (!state.structure?.categories) return null;
     for (const category of state.structure.categories) {
-        if (category.files?.some(f => f.file === file)) {
+        if (categoryAllFiles(category).some(f => f.file === file)) {
             return category;
         }
     }
@@ -413,7 +447,7 @@ function renderDocument(content, file) {
 function findFileByName(file) {
     if (!state.structure?.categories) return null;
     for (const category of state.structure.categories) {
-        const found = category.files?.find(f => f.file === file);
+        const found = categoryAllFiles(category).find(f => f.file === file);
         if (found) return found;
     }
     return null;
@@ -424,20 +458,19 @@ function flattenFiles() {
     if (!state.structure?.categories) return [];
     const flat = [];
     for (const category of state.structure.categories) {
-        if (category.files) {
-            for (const file of category.files) {
-                flat.push({
-                    file: file.file,
-                    name: file.name,
-                    categoryName: category.name,
-                });
-            }
+        for (const file of categoryAllFiles(category)) {
+            flat.push({
+                file: file.file,
+                name: file.name,
+                categoryName: category.name,
+                groupName: file.groupName || null,
+            });
         }
     }
     return flat;
 }
 
-// 渲染面包屑：分类名 / 文档名
+// 渲染面包屑：分类名 / [分组名 /] 文档名
 function renderBreadcrumb(file) {
     if (!elements.breadcrumb) return;
 
@@ -446,11 +479,12 @@ function renderBreadcrumb(file) {
     const fileName = doc ? doc.name : decodeURIComponent(file.split('/').pop().replace(/\.md$/, ''));
 
     if (category) {
-        elements.breadcrumb.innerHTML = `
-            <span class="crumb-link">${escapeHtml(category.name)}</span>
-            <span class="crumb-sep">/</span>
-            <span class="crumb-current">${escapeHtml(fileName)}</span>
-        `;
+        let html = '<span class="crumb-link">' + escapeHtml(category.name) + '</span><span class="crumb-sep">/</span>';
+        if (doc && doc.groupName) {
+            html += '<span class="crumb-link">' + escapeHtml(doc.groupName) + '</span><span class="crumb-sep">/</span>';
+        }
+        html += '<span class="crumb-current">' + escapeHtml(fileName) + '</span>';
+        elements.breadcrumb.innerHTML = html;
     } else {
         elements.breadcrumb.innerHTML = `
             <span class="crumb-current">${escapeHtml(fileName)}</span>
@@ -934,14 +968,12 @@ async function buildSearchIndex() {
 
     const allFiles = [];
     for (const category of state.structure.categories) {
-        if (category.files) {
-            for (const file of category.files) {
-                allFiles.push({
-                    ...file,
-                    categoryName: category.name,
-                    categoryId: category.id
-                });
-            }
+        for (const file of categoryAllFiles(category)) {
+            allFiles.push({
+                ...file,
+                categoryName: category.name,
+                categoryId: category.id
+            });
         }
     }
 

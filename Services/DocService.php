@@ -63,26 +63,63 @@ class DocService
             $dirPath = $basePath . '/' . $dir;
             $subFiles = $this->scanMdFiles($disk, $dirPath);
 
-            if (empty($subFiles)) {
-                continue;
-            }
-
-            $fileDetails = array_map(function ($file) use ($disk, $dirPath, $dir) {
-                $detail = $this->buildFileDetail($disk, $dirPath, $file);
-                $detail['file'] = $dir . '/' . $file;
-                return $detail;
-            }, $subFiles);
-
-            usort($fileDetails, function ($a, $b) {
-                return strcmp($a['file'], $b['file']);
-            });
-
-            $categories[] = [
+            $category = [
                 'id' => $this->generateCategoryId($dir),
                 'name' => $this->formatCategoryName($dir),
                 'path' => $dir,
-                'files' => $fileDetails,
+                'files' => [],
+                'groups' => [],
             ];
+
+            // 分类目录下的散文件（一级文档）
+            if (!empty($subFiles)) {
+                $fileDetails = array_map(function ($file) use ($disk, $dirPath, $dir) {
+                    $detail = $this->buildFileDetail($disk, $dirPath, $file);
+                    $detail['file'] = $dir . '/' . $file;
+                    return $detail;
+                }, $subFiles);
+
+                usort($fileDetails, function ($a, $b) {
+                    return strcmp($a['file'], $b['file']);
+                });
+
+                $category['files'] = $fileDetails;
+            }
+
+            // 分类目录下的二级子目录：作为分组渲染（如「应用文档」分类下的各应用分组），
+            // 分组内文档文件路径为 分类目录/分组目录/文件名，读取逻辑与一级文档一致
+            $groupDirs = $this->scanDirectories($disk, $dirPath);
+            foreach ($groupDirs as $groupDir) {
+                $groupPath = $dirPath . '/' . $groupDir;
+                $groupFiles = $this->scanMdFiles($disk, $groupPath);
+
+                if (empty($groupFiles)) {
+                    continue;
+                }
+
+                $groupDetails = array_map(function ($file) use ($disk, $groupPath, $dir, $groupDir) {
+                    $detail = $this->buildFileDetail($disk, $groupPath, $file);
+                    $detail['file'] = $dir . '/' . $groupDir . '/' . $file;
+                    return $detail;
+                }, $groupFiles);
+
+                usort($groupDetails, function ($a, $b) {
+                    return strcmp($a['file'], $b['file']);
+                });
+
+                $category['groups'][] = [
+                    'id' => $this->generateCategoryId($dir . '/' . $groupDir),
+                    'name' => $this->formatCategoryName($groupDir),
+                    'path' => $dir . '/' . $groupDir,
+                    'files' => $groupDetails,
+                ];
+            }
+
+            if (empty($category['files']) && empty($category['groups'])) {
+                continue;
+            }
+
+            $categories[] = $category;
         }
 
         return ['categories' => $categories];
