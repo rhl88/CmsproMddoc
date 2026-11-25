@@ -275,8 +275,21 @@ function createCategoryElement(category) {
             });
 
             groupTitle.addEventListener('click', () => {
-                const isCollapsed = groupLi.classList.toggle('collapsed');
-                groupFiles.style.display = isCollapsed ? 'none' : 'block';
+                const willCollapse = groupLi.classList.contains('collapsed');
+
+                // 手风琴：展开某应用时自动收起同分类下其他已展开的应用分组
+                if (willCollapse) {
+                    filesContainer.querySelectorAll('.nav-group').forEach(el => {
+                        if (el !== groupLi) {
+                            el.classList.add('collapsed');
+                            const f = el.querySelector('.nav-group-files');
+                            if (f) f.style.display = 'none';
+                        }
+                    });
+                }
+
+                groupLi.classList.toggle('collapsed');
+                groupFiles.style.display = willCollapse ? 'block' : 'none';
             });
 
             groupLi.appendChild(groupTitle);
@@ -315,9 +328,19 @@ function createFileElement(file, category) {
 
     a.addEventListener('click', (e) => {
         e.preventDefault();
-        // 分组内文档：点击时确保所属二级分组处于展开状态（默认收起，直链进入也能展开）
+        // 分组内文档：点击时确保所属二级分组处于展开状态（默认收起，直链进入也能展开），并收起其他应用分组
         const groupLi = li.closest('.nav-group');
         if (groupLi) {
+            const filesContainer = groupLi.closest('.category-files');
+            if (filesContainer) {
+                filesContainer.querySelectorAll('.nav-group').forEach(el => {
+                    if (el !== groupLi) {
+                        el.classList.add('collapsed');
+                        const f = el.querySelector('.nav-group-files');
+                        if (f) f.style.display = 'none';
+                    }
+                });
+            }
             groupLi.classList.remove('collapsed');
             const groupFiles = groupLi.querySelector('.nav-group-files');
             if (groupFiles) groupFiles.style.display = 'block';
