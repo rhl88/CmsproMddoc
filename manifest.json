@@ -2,7 +2,7 @@
     "id": "cmspro.mddoc",
     "name": "Markdown文档",
     "description": "在线 Markdown 文档预览应用，支持文件夹分类、目录导航、搜索、代码高亮",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "icon": "fa fa-file-text",
     "author": "CmsPro",
     "require": {
