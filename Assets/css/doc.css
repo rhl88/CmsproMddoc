@@ -373,6 +373,52 @@ body {
     text-decoration: underline;
 }
 
+/* 导航菜单名称筛选框（位于导航树上方） */
+.nav-filter {
+    position: relative;
+    margin: 0 10px 8px;
+}
+
+.nav-filter-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 26px 6px 10px;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    outline: none;
+    transition: var(--transition);
+}
+
+.nav-filter-input:focus {
+    border-color: var(--primary);
+}
+
+.nav-filter-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--text-tertiary);
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.nav-filter-clear:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+}
+
 #nav-list {
     list-style: none;
 }

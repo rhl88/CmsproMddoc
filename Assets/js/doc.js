@@ -37,6 +37,8 @@ const elements = {
     sidebar: null,
     sidebarOverlay: null,
     themeToggle: null,
+    navFilterInput: null,
+    navFilterClear: null,
 };
 
 // 主题初始化与切换
@@ -88,6 +90,28 @@ async function init() {
     elements.sidebar = document.getElementById('sidebar');
     elements.sidebarOverlay = document.getElementById('sidebar-overlay');
     elements.themeToggle = document.getElementById('theme-toggle');
+    elements.navFilterInput = document.getElementById('nav-filter-input');
+    elements.navFilterClear = document.getElementById('nav-filter-clear');
+
+    // 导航菜单名称筛选：输入即过滤，清空恢复完整导航
+    if (elements.navFilterInput) {
+        elements.navFilterInput.addEventListener('input', () => {
+            filterNavigation(elements.navFilterInput.value);
+            if (elements.navFilterClear) {
+                elements.navFilterClear.style.display = elements.navFilterInput.value ? 'block' : 'none';
+            }
+        });
+    }
+    if (elements.navFilterClear) {
+        elements.navFilterClear.addEventListener('click', () => {
+            if (elements.navFilterInput) {
+                elements.navFilterInput.value = '';
+                filterNavigation('');
+            }
+            elements.navFilterClear.style.display = 'none';
+            elements.navFilterInput.focus();
+        });
+    }
 
     window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('scroll', handleScroll);
@@ -204,23 +228,68 @@ function categoryAllFiles(category) {
     return files;
 }
 
-// 渲染导航
-function renderNavigation() {
-    if (!state.structure || !state.structure.categories) {
-        elements.navList.innerHTML = '<li class="empty-state"><p>暂无文档</p></li>';
+// 渲染导航（categories 为空时渲染完整结构；forceExpand 为 true 时分类与分组全部展开，用于筛选模式）
+function renderNavigation(categories, forceExpand = false) {
+    const cats = categories || (state.structure && state.structure.categories);
+    if (!cats || !cats.length) {
+        elements.navList.innerHTML = '<li class="empty-state"><p>' +
+            (state.structure && state.structure.categories ? '无匹配的导航菜单' : '暂无文档') + '</p></li>';
         return;
     }
 
     elements.navList.innerHTML = '';
 
-    state.structure.categories.forEach(category => {
-        const categoryEl = createCategoryElement(category);
+    cats.forEach(category => {
+        const categoryEl = createCategoryElement(category, forceExpand);
         elements.navList.appendChild(categoryEl);
+
+        if (forceExpand) {
+            categoryEl.classList.remove('collapsed');
+            const files = categoryEl.querySelector('.category-files');
+            if (files) files.style.display = 'block';
+        }
     });
 }
 
-// 创建分类元素
-function createCategoryElement(category) {
+// 导航菜单名称筛选：匹配分类名 / 应用分组名 / 文档名；命中分类名时保留整个分类
+function filterNavigation(keyword) {
+    const kw = (keyword || '').trim().toLowerCase();
+    if (!kw || !state.structure || !state.structure.categories) {
+        renderNavigation();
+        return;
+    }
+
+    const matchesFile = (file) => file
+        && ((file.name || '').toLowerCase().includes(kw) || (file.file || '').toLowerCase().includes(kw));
+
+    const cats = [];
+    state.structure.categories.forEach(category => {
+        // 分类名命中：整个分类原样保留
+        if ((category.name || '').toLowerCase().includes(kw)) {
+            cats.push(category);
+            return;
+        }
+
+        const files = (category.files || []).filter(matchesFile);
+        const groups = (category.groups || []).map(group => {
+            // 应用分组名命中：整个分组保留
+            if ((group.name || '').toLowerCase().includes(kw)) {
+                return group;
+            }
+            const groupFiles = (group.files || []).filter(matchesFile);
+            return groupFiles.length ? Object.assign({}, group, { files: groupFiles }) : null;
+        }).filter(Boolean);
+
+        if (files.length || groups.length) {
+            cats.push(Object.assign({}, category, { files, groups, collapsed: false }));
+        }
+    });
+
+    renderNavigation(cats, true);
+}
+
+// 创建分类元素（forceExpandGroups：筛选模式下分组不折叠、直接展开）
+function createCategoryElement(category, forceExpandGroups = false) {
     const li = document.createElement('li');
     li.className = 'nav-category';
     li.dataset.categoryId = category.id;
@@ -251,7 +320,7 @@ function createCategoryElement(category) {
     if (category.groups && category.groups.length > 0) {
         category.groups.forEach(group => {
             const groupLi = document.createElement('li');
-            groupLi.className = 'nav-group collapsed';
+            groupLi.className = 'nav-group' + (forceExpandGroups ? '' : ' collapsed');
             groupLi.dataset.groupId = group.id;
 
             const groupTitle = document.createElement('div');
@@ -294,7 +363,7 @@ function createCategoryElement(category) {
 
             groupLi.appendChild(groupTitle);
             groupLi.appendChild(groupFiles);
-            groupFiles.style.display = 'none';
+            groupFiles.style.display = forceExpandGroups ? 'block' : 'none';
 
             filesContainer.appendChild(groupLi);
         });

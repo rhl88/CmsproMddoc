@@ -68,6 +68,10 @@
                     <a class="nav-md-link" href="{{ url('/api/mddoc/nav') }}" target="_blank" rel="noopener"
                        title="Markdown 形式的文档导航目录，可直接把该地址发给 AI 查阅全部文档">Markdown导航</a>
                 </div>
+                <div class="nav-filter">
+                    <input type="text" id="nav-filter-input" class="nav-filter-input" placeholder="筛选导航菜单..." autocomplete="off">
+                    <button id="nav-filter-clear" class="nav-filter-clear" style="display: none;" aria-label="清空筛选">&times;</button>
+                </div>
                 <ul id="nav-list"></ul>
             </nav>
         </aside>
